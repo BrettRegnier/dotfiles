@@ -197,6 +197,9 @@ hl.bind("SUPER + ALT + N", function()
 end)
 
 hl.bind(main_mod .. " + T", hl.dsp.exec_cmd("~/dotfiles/scripts/theme-switcher.sh"))
+
+-- Toggle Ghostty cursor lightning + screen shake
+hl.bind(main_mod .. " + SHIFT + L", hl.dsp.exec_cmd("~/dotfiles/scripts/toggle-cursor-lightning.sh"))
 -- hl.bind(main_mod .. " + T", function()
 -- local HOME = os.getenv("HOME")
 -- STATE_FILE = HOME .. "/.local/state/theme"
