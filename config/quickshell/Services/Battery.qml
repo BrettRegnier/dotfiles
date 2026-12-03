@@ -8,6 +8,10 @@ Rectangle {
     width: inside_text.width + 20
     radius: 5
     color: "#0dffffff"
+    visible: {
+        const bat = UPower.displayDevice
+        return bat && bat.isLaptopBattery
+    }
 
     Text {
         id: inside_text

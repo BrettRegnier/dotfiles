@@ -10,21 +10,21 @@ Rectangle {
         anchors.right: parent.right
     }
 
-    Network {
-        id: network
+    Battery {
+        id: battery
         anchors.right: sys_tray.left 
         anchors.rightMargin: margin
     }
 
-    Battery {
-        id: battery
-        anchors.right: network.left 
+    Network {
+        id: network
+        anchors.right: battery.visible ? battery.left : sys_tray.left
         anchors.rightMargin: margin
     }
 
     Sound {
         id: sound
-        anchors.right: battery.left 
+        anchors.right: network.left 
         anchors.rightMargin: margin
     }
 }

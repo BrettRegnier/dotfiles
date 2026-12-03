@@ -9,6 +9,7 @@
 -- Create your files separately and then require them like this:
 -- require("myColors")
 
+
 require("conf.input.cursor")
 require("conf.input.keyboard")
 require("conf.input.monitor")

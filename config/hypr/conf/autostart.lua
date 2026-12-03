@@ -32,6 +32,10 @@ local function launch_socials_music()
     hl.dispatch(hl.dsp.exec_cmd("signal-desktop --password-store=kwallet6", { workspace = "3 silent" }))
 end
 
+hl.config({
+    render = { cm_auto_hdr = 0 }
+})
+
 
 hl.on("hyprland.start", function()
     -- TODO on exit
@@ -39,8 +43,8 @@ hl.on("hyprland.start", function()
     --
     hl.exec_cmd(programs.wallpaper)
 
-    -- Hypr ecosystem
-    hl.exec_cmd("hypridle")
+    -- hl.exec_cmd("hyprlock")
+    -- hl.exec_cmd("hypridle")
 
     hl.exec_cmd(programs.notifications)
     hl.exec_cmd(programs.applets.tailscale)
