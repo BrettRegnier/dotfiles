@@ -33,6 +33,7 @@ opt.fillchars = { eob = " " }
 opt.numberwidth = 4
 opt.ruler = false
 
+g.clipboard = "osc52"
 g.neovide_remember_window_size = true
 g.neovide_scale_factor = 0.7
 g.guifont = "JetBrainsMono Nerd Font:h9"

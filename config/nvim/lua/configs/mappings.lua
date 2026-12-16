@@ -95,7 +95,7 @@ local function find_files_multi_dir()
         end
     end
 
-    require('telescope.builtin').find_files({ find_command = cmd })
+    require('telescope.builtin').find_files()
 end
 
 vim.keymap.set("n", "<C-p>", find_files_multi_dir)

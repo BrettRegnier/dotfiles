@@ -1,15 +1,16 @@
 -- ~/.config/nvim/lua/plugins/lsp.lua
 
 local M = {
-    "neovim/nvim-lspconfig",
-    event = "VeryLazy",
-    dependencies = {
-        { "williamboman/mason.nvim", config = true },
-        "williamboman/mason-lspconfig.nvim",
-        "WhoIsSethDaniel/mason-tool-installer.nvim",
-        { "j-hui/fidget.nvim",       opts = {} },
-        "hrsh7th/cmp-nvim-lsp",
-    },
+	"neovim/nvim-lspconfig",
+	event = { "BufReadPre", "BufNewFile" },
+	dependencies = {
+		{ "williamboman/mason.nvim", config = true },
+		"williamboman/mason-lspconfig.nvim",
+		"WhoIsSethDaniel/mason-tool-installer.nvim",
+		{ "simrat39/rust-tools.nvim" },
+		{ "j-hui/fidget.nvim", opts = {} },
+		"hrsh7th/cmp-nvim-lsp",
+	},
 
     config = function()
         ----------------------------------------------------------------------
@@ -69,41 +70,32 @@ local M = {
         ----------------------------------------------------------------------
         local servers = {
             rust_analyzer = {},
+			clangd = {
+				cmd = {
+					vim.fn.stdpath("data") .. "/mason/bin/clangd",
+					"--background-index",
+					"--clang-tidy",
+					"--completion-style=detailed",
+					"--header-insertion=iwyu",
+					"--function-arg-placeholders=true",
+					-- Query embedded compilers for their target-specific standard headers.
+					"--query-driver=/usr/bin/arm-none-eabi-*,/opt/*/bin/*-gcc,/opt/*/bin/*-g++,"
+						.. vim.fn.expand("~")
+						.. "/.espressif/tools/xtensa-esp-elf/*/xtensa-esp-elf/bin/xtensa-esp32s3-elf-*,"
+						.. vim.fn.expand("~")
+						.. "/.espressif/tools/xtensa-esp-elf/*/bin/xtensa-esp32-elf-*",
+				},
+			},
+		}
 
-            lua_ls = {
-                settings = {
-                    Lua = {
-                        completion = { callSnippet = "Replace" },
-                        diagnostics = {
-                            globals = { "vim" },
-                            disable = { "missing-fields" },
-                        },
-                        workspace = {
-                            library = vim.api.nvim_get_runtime_file("", true),
-                            checkThirdParty = false,
-                        },
-                    },
-                },
-            },
+		----------------------------------------------------------------------
+		-- MASON
+		----------------------------------------------------------------------
+		-- mason-lspconfig enables servers with vim.lsp.enable(); its setup no longer
+		-- uses handlers, so configure clangd before automatic enablement.
+		vim.lsp.config("clangd", servers.clangd)
 
-            clangd = {
-                cmd = {
-                    vim.fn.stdpath("data") .. "/mason/bin/clangd",
-                    "--background-index",
-                    "--clang-tidy",
-                    "--completion-style=detailed",
-                    "--header-insertion=iwyu",
-                    "--function-arg-placeholders",
-                    -- REQUIRED for STM32 + multi-toolchain
-                    "--query-driver=/usr/bin/*-gcc,/usr/bin/*-g++,/opt/*/bin/*-gcc,/opt/*/bin/*-g++,"
-                    .. vim.fn.expand("~")
-                    .. "/.espressif/tools/xtensa-esp-elf/*/bin/xtensa-esp32-elf-gcc,"
-                    .. vim.fn.expand("~")
-                    .. "/.espressif/tools/xtensa-esp-elf/*/bin/xtensa-esp32-elf-g++",
-                },
-                root_dir = require("lspconfig.util").root_pattern("compile_commands.json", ".clangd", ".git"),
-            },
-        }
+		require("mason").setup()
 
         ----------------------------------------------------------------------
         -- MASON

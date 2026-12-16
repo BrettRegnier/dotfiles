@@ -3,29 +3,28 @@
 return {
 	"nvim-treesitter/nvim-treesitter",
 	build = ":TSUpdate",
-	event = { "BufReadPre", "BufNewFile" },
+	lazy = false,
 	dependencies = {
 		"nvim-treesitter/nvim-treesitter-textobjects",
 	},
 	config = function()
+		local languages = {
+			"lua", "vim", "vimdoc", "python", "javascript", "typescript", "json",
+			"html", "css", "bash", "markdown", "markdown_inline", "c", "cpp", "rust",
+		}
+		-- Current nvim-treesitter installs parsers but Neovim enables highlighting.
+		vim.api.nvim_create_autocmd("FileType", {
+			group = vim.api.nvim_create_augroup("treesitter-highlighting", { clear = true }),
+			callback = function(event)
+				local lang = vim.treesitter.language.get_lang(vim.bo[event.buf].filetype)
+				if lang and #vim.api.nvim_get_runtime_file("parser/" .. lang .. ".so", true) > 0 then
+					vim.treesitter.start(event.buf, lang)
+				end
+			end,
+		})
+
 		require("nvim-treesitter").setup({
-			ensure_installed = {
-				"lua",
-				"vim",
-				"vimdoc",
-				"python",
-				"javascript",
-				"typescript",
-				"json",
-				"html",
-				"css",
-				"bash",
-				"markdown",
-				"markdown_inline",
-				"c",
-				"cpp",
-				"rust",
-			},
+			ensure_installed = languages,
 			ignore_install = {},
 			sync_install = true,
 			modules = {},
@@ -57,5 +56,6 @@ return {
 				},
 			},
 		})
+		require("nvim-treesitter").install(languages)
 	end,
 }
