@@ -11,14 +11,21 @@ Rectangle {
     }
 
     Battery {
-        id: battery
+        id: battery_widget
         anchors.right: sys_tray.left 
+        anchors.rightMargin: margin
+    }
+
+    PowerUsage {
+        id: power_usage
+        battery: battery_widget
+        anchors.right: battery_widget.visible ? battery_widget.left : sys_tray.left
         anchors.rightMargin: margin
     }
 
     Network {
         id: network
-        anchors.right: battery.visible ? battery.left : sys_tray.left
+        anchors.right: power_usage.left
         anchors.rightMargin: margin
     }
 
