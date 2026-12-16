@@ -9,10 +9,16 @@
 //   DURATION - how long the smear lives, in seconds (higher = longer smear).
 //   OPACITY  - strength of the trail, 0.0..1.0.
 //   SATURATE - color saturation boost applied to the trail.
+//   MAX_TRAIL_ROWS - larger vertical jumps snap instead of crossing the screen.
+//   MAX_TRAIL_COLUMNS - limit horizontal jumps and the trail's rendering area.
+//   BOTTOM_UI_ROWS - don't smear vertical moves into/out of command/status rows.
 
-const float DURATION = 0.15; // seconds
+const float DURATION = 0.10; // seconds; independent of distance and frame count
 const float OPACITY = 0.60;  // 0.0..1.0
 const float SATURATE = 2.50;
+const float MAX_TRAIL_ROWS = 8.0;
+const float MAX_TRAIL_COLUMNS = 40.0;
+const float BOTTOM_UI_ROWS = 2.0;
 
 // Signed distance to an axis-aligned rectangle.
 float getSdfRectangle(in vec2 p, in vec2 xy, in vec2 b)
@@ -25,7 +31,8 @@ float getSdfRectangle(in vec2 p, in vec2 xy, in vec2 b)
 float seg(in vec2 p, in vec2 a, in vec2 b, inout float s, float d) {
     vec2 e = b - a;
     vec2 w = p - a;
-    vec2 proj = a + e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+    // Horizontal/vertical moves can collapse an edge to a point.
+    vec2 proj = a + e * clamp(dot(w, e) / max(dot(e, e), 1e-12), 0.0, 1.0);
     float segd = dot(p - proj, p - proj);
     d = min(d, segd);
 
@@ -69,15 +76,6 @@ float determineStartVertexFactor(vec2 a, vec2 b) {
     return 1.0 - max(condition1, condition2);
 }
 
-vec2 getRectangleCenter(vec4 rectangle) {
-    return vec2(rectangle.x + (rectangle.z / 2.), rectangle.y - (rectangle.w / 2.));
-}
-
-// Ease-out so the trail snaps toward the destination and lingers at the tail.
-float ease(float x) {
-    return pow(1.0 - x, 3.0);
-}
-
 vec4 saturate(vec4 color, float factor) {
     float gray = dot(color, vec4(0.299, 0.587, 0.114, 0.));
     return mix(vec4(gray), color, factor);
@@ -87,12 +85,53 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
 {
     fragColor = texture(iChannel0, fragCoord.xy / iResolution.xy);
 
+    // Keep Ghostty's rendered cursor authoritative. A terminal application can
+    // briefly park its cursor on the command line while redrawing. Animating
+    // those positions makes the cursor appear to dive down and bounce back.
+    // Cursor coordinates are pixels, measured from the bottom-left corner.
+    float rowHeight = max(iCurrentCursor.w, iPreviousCursor.w);
+    float columnWidth = max(iCurrentCursor.z, iPreviousCursor.z);
+    float elapsed = iTime - iTimeCursorChange;
+    if (rowHeight <= 0.0 || iCurrentCursor.z <= 0.0 || iPreviousCursor.z <= 0.0 ||
+        elapsed < 0.0 || elapsed >= DURATION) {
+        return;
+    }
+    vec2 delta = iCurrentCursor.xy - iPreviousCursor.xy;
+    float verticalRows = abs(delta.y) / rowHeight;
+    float horizontalColumns = abs(delta.x) / columnWidth;
+    float bottomEdge = min(iCurrentCursor.y - iCurrentCursor.w,
+                           iPreviousCursor.y - iPreviousCursor.w);
+    bool touchesBottomUI = bottomEdge < rowHeight * BOTTOM_UI_ROWS;
+    if (length(delta) < 0.5 || verticalRows > MAX_TRAIL_ROWS ||
+        horizontalColumns > MAX_TRAIL_COLUMNS ||
+        (touchesBottomUI && verticalRows > 0.5)) {
+        return;
+    }
+
+    // The trail only ever occupies this rectangle. Skip polygon distance
+    // calculations for the rest of the screen, even while moving continuously.
+    vec2 boundsMin = min(iCurrentCursor.xy - vec2(0.0, iCurrentCursor.w),
+                         iPreviousCursor.xy - vec2(0.0, iPreviousCursor.w)) - vec2(2.0);
+    vec2 boundsMax = max(iCurrentCursor.xy + vec2(iCurrentCursor.z, 0.0),
+                         iPreviousCursor.xy + vec2(iPreviousCursor.z, 0.0)) + vec2(2.0);
+    if (any(lessThan(fragCoord, boundsMin)) || any(greaterThan(fragCoord, boundsMax))) {
+        return;
+    }
+
+    // Always use elapsed wall time, never frame count or accumulated feedback.
+    // Fade the entire trail out instead of leaving it fully opaque until cut off.
+    float progress = clamp(elapsed / DURATION, 0.0, 1.0);
+    float remaining = 1.0 - progress;
+    float opacity = OPACITY * remaining * remaining;
+
     // Normalize fragment coordinates to the same space as the cursor.
     vec2 vu = norm(fragCoord, 1.);
     vec2 offsetFactor = vec2(-.5, 0.5);
 
     vec4 currentCursor = vec4(norm(iCurrentCursor.xy, 1.), norm(iCurrentCursor.zw, 0.));
     vec4 previousCursor = vec4(norm(iPreviousCursor.xy, 1.), norm(iPreviousCursor.zw, 0.));
+    // Retract the tail toward the real cursor with an ease-out curve.
+    vec4 tail = mix(currentCursor, previousCursor, remaining * remaining);
 
     // Pick the cursor edge the trail should start from.
     float vertexFactor = determineStartVertexFactor(currentCursor.xy, previousCursor.xy);
@@ -101,28 +140,15 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     // Corners of the parallelogram connecting the two cursor cells.
     vec2 v0 = vec2(currentCursor.x + currentCursor.z * vertexFactor, currentCursor.y - currentCursor.w);
     vec2 v1 = vec2(currentCursor.x + currentCursor.z * invertedVertexFactor, currentCursor.y);
-    vec2 v2 = vec2(previousCursor.x + currentCursor.z * invertedVertexFactor, previousCursor.y);
-    vec2 v3 = vec2(previousCursor.x + currentCursor.z * vertexFactor, previousCursor.y - previousCursor.w);
+    vec2 v2 = vec2(tail.x + tail.z * invertedVertexFactor, tail.y);
+    vec2 v3 = vec2(tail.x + tail.z * vertexFactor, tail.y - tail.w);
 
     float sdfCurrentCursor = getSdfRectangle(vu, currentCursor.xy - (currentCursor.zw * offsetFactor), currentCursor.zw * 0.5);
+    if (sdfCurrentCursor <= 0.0) {
+        return; // Never repaint or move Ghostty's actual cursor.
+    }
     float sdfTrail = getSdfParallelogram(vu, v0, v1, v2, v3);
-
-    // Animate the smear: progress goes 0 -> 1 over DURATION seconds after the
-    // last cursor change.
-    float progress = clamp((iTime - iTimeCursorChange) / DURATION, 0.0, 1.0);
-    float easedProgress = ease(progress);
-
-    vec2 centerCC = getRectangleCenter(currentCursor);
-    vec2 centerCP = getRectangleCenter(previousCursor);
-    float lineLength = distance(centerCC, centerCP);
-
-    vec4 newColor = vec4(fragColor);
-    vec4 trail = saturate(iCurrentCursorColor, SATURATE);
-
-    // Draw the trail, then the current cursor on top, then mask out anything
-    // that has already been "swept" past the current cursor.
-    newColor = mix(newColor, trail, antialising(sdfTrail) * OPACITY);
-    newColor = mix(newColor, trail, antialising(sdfCurrentCursor));
-    newColor = mix(newColor, fragColor, step(sdfCurrentCursor, 0.));
-    fragColor = mix(fragColor, newColor, step(sdfCurrentCursor, easedProgress * lineLength));
+    vec3 trail = clamp(saturate(iCurrentCursorColor, SATURATE).rgb, 0.0, 1.0);
+    float coverage = antialising(sdfTrail) * opacity;
+    fragColor.rgb = mix(fragColor.rgb, trail, coverage);
 }

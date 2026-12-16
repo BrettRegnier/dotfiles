@@ -1,13 +1,19 @@
--- Dashboard
-local helpers = require("custom/helpers")
-
 local M = {
 	"goolord/alpha-nvim",
 	event = "VimEnter",
+	cmd = "Alpha",
+	keys = { { "<leader>dd", "<cmd>Alpha<CR>", desc = "Open dashboard" } },
 	dependencies = { "nvim-telescope/telescope.nvim" },
 	config = function()
 		local alpha = require("alpha")
 		local dashboard = require("alpha.themes.dashboard")
+		local function action_button(key, label, action)
+			local button = dashboard.button(key, label)
+			button.on_press = action
+			button.opts.keymap =
+				{ "n", key, action, { noremap = true, silent = true, nowait = true } }
+			return button
+		end
 		dashboard.section.header.val = {
 			"       ██╗       ",
 			"       ██║       ",
@@ -41,53 +47,36 @@ local M = {
 		}
 
 		dashboard.section.buttons.val = {
-			-- TODO change to the _fb
-			-- dashboard.button("p", "   Open project", ":lua require('../custom/project_picker').open()<CR>"),
 			dashboard.button(
 				"p",
 				"    Open folder",
 				"<cmd>lua require('telescope').extensions.file_browser.file_browser({ cwd = vim.fn.expand('~') })<CR>"
 			),
-			dashboard.button("c", "    Config", ":cd ~/.config/nvim<CR>:e init.lua<CR>"),
+			action_button("c", "    Config", function()
+				vim.cmd.edit(vim.fn.stdpath("config") .. "/init.lua")
+			end),
 		}
 
-		local home = os.getenv("HOME") or os.getenv("USERPROFILE")
-
-		local file = io.open(home .. "/.local/share/nvim/folders.txt", "r")
-
-		local idx = 1
-		if file then
-			while true do
-				local line = file:read("*l")
-				if not line then
-					break
-				end
-
-				if idx >= 10 then
-					break
-				end
-
-				-- test if line exists, if it doesn't remove it.
-				if helpers.folder_exists(line) then
-					table.insert(
-						dashboard.section.buttons.val,
-						dashboard.button(
-							tostring(idx),
-							"    [" .. tostring(idx) .. "] " .. line:match("([^/]+)/?$") .. " -> " .. line,
-							":cd " .. line .. "<CR>"
-						)
-					)
-					idx = idx + 1
-				end
-			end
+		local projects = require("custom.projects")
+		for idx, path in ipairs(projects.recent()) do
+			table.insert(
+				dashboard.section.buttons.val,
+				action_button(
+					tostring(idx),
+					"    [" .. idx .. "] " .. vim.fn.fnamemodify(path, ":~"),
+					function()
+						projects.change_directory(path)
+					end
+				)
+			)
 		end
 
 		for _, button in ipairs(dashboard.section.buttons.val) do
 			button.opts.width = 130
 		end
 
-		local function centerText(text, width)
-			local totalPadding = width - #text
+		local function center_text(text, width)
+			local totalPadding = math.max(0, width - vim.fn.strdisplaywidth(text))
 			local leftPadding = math.floor(totalPadding / 2)
 			local rightPadding = totalPadding - leftPadding
 			return string.rep(" ", leftPadding) .. text .. string.rep(" ", rightPadding)
@@ -100,11 +89,11 @@ local M = {
 		dashboard.section.footer.val = {
 			"",
 			"Do nothing from selfish ambition or conceit, but in humility count others more significant than yourselves",
-			centerText("-Philippians 2:3", 100),
+			center_text("-Philippians 2:3", 100),
 			" ",
-			centerText(date, 100),
-			centerText(time, 100),
-			centerText(version, 100),
+			center_text(date, 100),
+			center_text(time, 100),
+			center_text(version, 100),
 		}
 
 		alpha.setup(dashboard.opts)

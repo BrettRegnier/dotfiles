@@ -1,7 +1,5 @@
 -- File explorer
 
--- TODO move into a helper file
-local helpers = require("../custom/helpers")
 local M = {
 	"nvim-tree/nvim-tree.lua",
 	dependencies = { "nvim-tree/nvim-web-devicons" },
@@ -15,7 +13,13 @@ local M = {
 			local api = require("nvim-tree.api")
 
 			local function opts(desc)
-				return { desc = "nvim-tree: " .. desc, buffer = bufnr, noremap = true, silent = true, nowait = true }
+				return {
+					desc = "nvim-tree: " .. desc,
+					buffer = bufnr,
+					noremap = true,
+					silent = true,
+					nowait = true,
+				}
 			end
 
 			-- Default mappings
@@ -57,16 +61,8 @@ local M = {
 				ignore = false,
 			},
 		})
+		require("custom.theme").highlights()
 	end,
 }
-
-vim.api.nvim_create_autocmd("FileType", {
-	pattern = "NvimTree",
-	callback = function()
-		local bg = vim.api.nvim_get_hl_by_name("Normal", true).background or 0x1e1e2e
-		vim.api.nvim_set_hl(0, "NvimTreeNormal", { bg = helpers.darken(bg, 0.15) })
-		vim.api.nvim_set_hl(0, "NvimTreeNormalNC", { bg = helpers.darken(bg, 0.15) })
-	end,
-})
 
 return M

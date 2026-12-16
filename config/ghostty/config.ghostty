@@ -5,12 +5,8 @@ font-family-bold-italic = JetBrainsMono Nerd Font Mono
 font-size = 9.5
 mouse-scroll-multiplier = 0.5
 
-# Cursor smearing trail
-custom-shader = ~/.config/ghostty/shaders/cursor_smear.glsl
-
-# Cursor lightning storm: random bolts strike the cursor from the top of the
-# window + shake. Optional so it can be toggled at runtime (SUPER+SHIFT+L); the
-# shader only recompiles when its configured path changes.
+# Optional terminal-wide cursor smear (SUPER+SHIFT+L), off by default.
+# Neovim has its own smear plugin; keep this off there to avoid double animation.
 config-file = ?~/.config/ghostty/cursor-effects.conf
 
 # Should be loaded last, theme colouring
@@ -19,4 +15,3 @@ config-file = ~/.config/ghostty/theme-selector.conf
 clipboard-read = allow
 clipboard-write = allow
 clipboard-paste-protection = false
-

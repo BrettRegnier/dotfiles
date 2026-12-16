@@ -1,163 +1,100 @@
--- ~/.config/nvim/lua/plugins/lsp.lua
-
-local M = {
+return {
 	"neovim/nvim-lspconfig",
 	event = { "BufReadPre", "BufNewFile" },
 	dependencies = {
-		{ "williamboman/mason.nvim", config = true },
+		{ "williamboman/mason.nvim", opts = {} },
 		"williamboman/mason-lspconfig.nvim",
 		"WhoIsSethDaniel/mason-tool-installer.nvim",
-		{ "simrat39/rust-tools.nvim" },
 		{ "j-hui/fidget.nvim", opts = {} },
+		{ "folke/lazydev.nvim", ft = "lua", opts = {} },
 		"hrsh7th/cmp-nvim-lsp",
 	},
-
-    config = function()
-        ----------------------------------------------------------------------
-        -- LSP ATTACH
-        ----------------------------------------------------------------------
-        require("lazydev").setup({})
-
-        vim.api.nvim_create_autocmd("LspAttach", {
-            group = vim.api.nvim_create_augroup("lsp-attach", { clear = true }),
-            callback = function(event)
-                local map = function(keys, func, desc)
-                    vim.keymap.set("n", keys, func, {
-                        buffer = event.buf,
-                        desc = "LSP: " .. desc,
-                    })
-                end
-
-                local tb = require("telescope.builtin")
-                map("gd", tb.lsp_definitions, "[G]oto [D]efinition")
-                map("gr", tb.lsp_references, "[G]oto [R]eferences")
-                map("gI", tb.lsp_implementations, "[G]oto [I]mplementation")
-                map("<leader>D", tb.lsp_type_definitions, "Type [D]efinition")
-                map("<leader>ds", tb.lsp_document_symbols, "[D]ocument [S]ymbols")
-                map("<leader>ws", tb.lsp_dynamic_workspace_symbols, "[W]orkspace [S]ymbols")
-                map("<leader>rn", vim.lsp.buf.rename, "[R]e[n]ame")
-                map("<leader>ca", vim.lsp.buf.code_action, "[C]ode [A]ction")
-                map("K", function()
-                    vim.lsp.buf.hover({ border = "rounded" })
-                end, "Hover Documentation")
-                map("gD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
-
-                local client = vim.lsp.get_client_by_id(event.data.client_id)
-                if client and client.server_capabilities.documentHighlightProvider then
-                    vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
-                        buffer = event.buf,
-                        callback = vim.lsp.buf.document_highlight,
-                    })
-                    vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
-                        buffer = event.buf,
-                        callback = vim.lsp.buf.clear_references,
-                    })
-                end
-            end,
-        })
-
-        ----------------------------------------------------------------------
-        -- CAPABILITIES
-        ----------------------------------------------------------------------
-        local capabilities = vim.tbl_deep_extend(
-            "force",
-            vim.lsp.protocol.make_client_capabilities(),
-            require("cmp_nvim_lsp").default_capabilities()
-        )
-
-        ----------------------------------------------------------------------
-        -- SERVER CONFIG
-        ----------------------------------------------------------------------
-        local servers = {
-            rust_analyzer = {},
-			clangd = {
-				cmd = {
-					vim.fn.stdpath("data") .. "/mason/bin/clangd",
-					"--background-index",
-					"--clang-tidy",
-					"--completion-style=detailed",
-					"--header-insertion=iwyu",
-					"--function-arg-placeholders=true",
-					-- Query embedded compilers for their target-specific standard headers.
-					"--query-driver=/usr/bin/arm-none-eabi-*,/opt/*/bin/*-gcc,/opt/*/bin/*-g++,"
-						.. vim.fn.expand("~")
-						.. "/.espressif/tools/xtensa-esp-elf/*/xtensa-esp-elf/bin/xtensa-esp32s3-elf-*,"
-						.. vim.fn.expand("~")
-						.. "/.espressif/tools/xtensa-esp-elf/*/bin/xtensa-esp32-elf-*",
+	config = function()
+		vim.diagnostic.config({
+			virtual_text = { source = "if_many", prefix = "●", spacing = 2 },
+			underline = true,
+			update_in_insert = false,
+			severity_sort = true,
+			float = { border = "rounded" },
+			signs = {
+				text = {
+					[vim.diagnostic.severity.ERROR] = " ",
+					[vim.diagnostic.severity.WARN] = " ",
+					[vim.diagnostic.severity.HINT] = "󰠠 ",
+					[vim.diagnostic.severity.INFO] = " ",
 				},
 			},
-		}
+		})
 
-		----------------------------------------------------------------------
-		-- MASON
-		----------------------------------------------------------------------
-		-- mason-lspconfig enables servers with vim.lsp.enable(); its setup no longer
-		-- uses handlers, so configure clangd before automatic enablement.
-		vim.lsp.config("clangd", servers.clangd)
+		local attach_group = vim.api.nvim_create_augroup("user-lsp-attach", { clear = true })
+		local highlight_group = vim.api.nvim_create_augroup("user-lsp-highlight", { clear = true })
+		vim.api.nvim_create_autocmd("LspAttach", {
+			group = attach_group,
+			callback = function(event)
+				local function map(keys, action, description)
+					vim.keymap.set(
+						"n",
+						keys,
+						action,
+						{ buffer = event.buf, desc = "LSP: " .. description }
+					)
+				end
+				local function picker(name)
+					return function()
+						require("telescope.builtin")[name]()
+					end
+				end
 
-		require("mason").setup()
+				map("gd", picker("lsp_definitions"), "Go to definition")
+				map("gr", picker("lsp_references"), "Find references")
+				map("gI", picker("lsp_implementations"), "Go to implementation")
+				map("gD", vim.lsp.buf.declaration, "Go to declaration")
+				map("<leader>D", picker("lsp_type_definitions"), "Go to type definition")
+				map("<leader>ds", picker("lsp_document_symbols"), "Document symbols")
+				map("<leader>ws", picker("lsp_dynamic_workspace_symbols"), "Workspace symbols")
+				map("<leader>rn", vim.lsp.buf.rename, "Rename symbol")
+				map("<leader>ca", vim.lsp.buf.code_action, "Code action")
+				map("K", function()
+					vim.lsp.buf.hover({ border = "rounded" })
+				end, "Hover documentation")
 
-        ----------------------------------------------------------------------
-        -- MASON
-        ----------------------------------------------------------------------
-        require("mason").setup()
+				local client = vim.lsp.get_client_by_id(event.data.client_id)
+				if client and client:supports_method("textDocument/documentHighlight") then
+					-- A buffer can have several clients; install these callbacks only once.
+					vim.api.nvim_clear_autocmds({ group = highlight_group, buffer = event.buf })
+					vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
+						group = highlight_group,
+						buffer = event.buf,
+						callback = vim.lsp.buf.document_highlight,
+					})
+					vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertEnter" }, {
+						group = highlight_group,
+						buffer = event.buf,
+						callback = vim.lsp.buf.clear_references,
+					})
+				end
+			end,
+		})
+		vim.api.nvim_create_autocmd("LspDetach", {
+			group = attach_group,
+			callback = function(event)
+				vim.lsp.buf.clear_references()
+				vim.api.nvim_clear_autocmds({ group = highlight_group, buffer = event.buf })
+			end,
+		})
 
-        require("mason-tool-installer").setup({
-            ensure_installed = {
-                "lua-language-server",
-                "clangd",
-                "rust-analyzer",
-                "stylua",
-                "clang-format",
-            },
-            run_on_start = true,
-        })
-
-        ----------------------------------------------------------------------
-        -- MASON-LSPCONFIG (CORRECT API)
-        ----------------------------------------------------------------------
-        require("mason-lspconfig").setup({
-            handlers = {
-                -- Default handler
-                function(server_name)
-                    local server = servers[server_name] or {}
-                    server.capabilities = vim.tbl_deep_extend("force", {}, capabilities, server.capabilities or {})
-
-                    require("lspconfig")[server_name].setup(server)
-                end,
-            },
-        })
-    end,
+		-- Configure every server before Mason enables it (Neovim's native API).
+		vim.lsp.config("*", { capabilities = require("cmp_nvim_lsp").default_capabilities() })
+		local servers = require("configs.servers")
+		for name, options in pairs(servers) do
+			vim.lsp.config(name, options)
+		end
+		require("mason-lspconfig").setup({
+			ensure_installed = vim.tbl_keys(servers),
+			automatic_enable = vim.tbl_keys(servers),
+		})
+		require("mason-tool-installer").setup({
+			ensure_installed = require("configs.settings").tools,
+		})
+	end,
 }
-
-----------------------------------------------------------------------
--- DIAGNOSTICS
-----------------------------------------------------------------------
-vim.diagnostic.config({
-    virtual_text = {
-        source = "if_many",
-        prefix = "●",
-        spacing = 2,
-    },
-    signs = true,
-    underline = true,
-    update_in_insert = false,
-    severity_sort = true,
-})
-
-----------------------------------------------------------------------
--- DIAGNOSTIC SIGNS
-----------------------------------------------------------------------
-local signs = {
-    Error = " ",
-    Warn = " ",
-    Hint = "󰠠 ",
-    Info = " ",
-}
-
-for type, icon in pairs(signs) do
-    local hl = "DiagnosticSign" .. type
-    vim.fn.sign_define(hl, { text = icon, texthl = hl, numhl = "" })
-end
-
-return M

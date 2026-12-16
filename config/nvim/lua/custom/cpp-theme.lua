@@ -1,8 +1,4 @@
--- ~/.config/nvim/lua/custom/cpp-theme.lua
---
--- Your pastel semantic highlighting from cpp.lua, made mode-aware.
--- theme-sync.lua calls M.apply(mode) whenever you enter a C/C++ buffer, and
--- again if you toggle theme while already sitting in one.
+-- C/C++ pastel highlights. Filetype suffixes keep other languages unaffected.
 
 local color = require("custom.colour-utils")
 
@@ -33,7 +29,11 @@ local palette = {
 local LIGHT_DARKEN = 0.4
 
 function M.apply(mode)
-	local hl = vim.api.nvim_set_hl
+	local function hl(_, name, attributes)
+		for _, filetype in ipairs({ "c", "cpp" }) do
+			vim.api.nvim_set_hl(0, name .. "." .. filetype, attributes)
+		end
+	end
 	local function c(key)
 		return mode == "light" and color.darken(palette[key], LIGHT_DARKEN) or palette[key]
 	end
@@ -47,7 +47,6 @@ function M.apply(mode)
 	hl(0, "@lsp.type.variable", { fg = c("variable"), bold = true })
 	hl(0, "@lsp.type.parameter", { fg = c("parameter") })
 	hl(0, "@lsp.type.enumMember", { fg = c("enum_member"), bold = true })
-	hl(0, "@lsp.type.enumMember.cpp", { fg = c("enum_member"), bold = true })
 
 	hl(0, "@keyword", { fg = c("keyword") })
 	hl(0, "@keyword.type", { fg = c("type"), bold = true })

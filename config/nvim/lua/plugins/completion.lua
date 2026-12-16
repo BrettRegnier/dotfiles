@@ -34,11 +34,8 @@ return {
 			},
 			completion = { completeopt = "menu,menuone,noinsert" },
 			mapping = cmp.mapping.preset.insert({
-				-- ["<C-p>"] = cmp.mapping.select_prev_item(),
-				-- ["<C-n>"] = cmp.mapping.select_next_item(),
-				-- ["<C-d>"] = cmp.mapping.scroll_docs(-4),
-				-- ["<C-f>"] = cmp.mapping.scroll_docs(4),
-				["<C-Space>"] = cmp.mapping.close(),
+				["<C-Space>"] = cmp.mapping.complete(),
+				["<C-e>"] = cmp.mapping.abort(),
 
 				["<CR>"] = cmp.mapping.confirm({
 					behavior = cmp.ConfirmBehavior.Insert,
@@ -48,8 +45,8 @@ return {
 				["<Tab>"] = cmp.mapping(function(fallback)
 					if cmp.visible() then
 						cmp.select_next_item()
-					elseif require("luasnip").expand_or_jumpable() then
-						require("luasnip").expand_or_jump()
+					elseif luasnip.expand_or_jumpable() then
+						luasnip.expand_or_jump()
 					else
 						fallback()
 					end
@@ -58,8 +55,8 @@ return {
 				["<S-Tab>"] = cmp.mapping(function(fallback)
 					if cmp.visible() then
 						cmp.select_prev_item()
-					elseif require("luasnip").jumpable(-1) then
-						require("luasnip").jump(-1)
+					elseif luasnip.jumpable(-1) then
+						luasnip.jump(-1)
 					else
 						fallback()
 					end
@@ -100,7 +97,7 @@ return {
 						Operator = "󰆕",
 						TypeParameter = "",
 					}
-					item.kind = string.format("%s %s", icons[item.kind], item.kind)
+					item.kind = string.format("%s %s", icons[item.kind] or "", item.kind)
 					item.menu = ({
 						nvim_lsp = "[LSP]",
 						luasnip = "[Snip]",

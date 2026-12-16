@@ -1,7 +1,3 @@
--- Bufferline
-local helpers = require("../custom/helpers")
-local bg = vim.api.nvim_get_hl_by_name("Normal", true).background
-
 local M = {
 	{
 		"famiu/bufdelete.nvim",
@@ -10,7 +6,7 @@ local M = {
 	{
 		"akinsho/bufferline.nvim",
 		event = "VeryLazy",
-		dependencies = { "nvim-tree/nvim-web-devicons" },
+		dependencies = { "nvim-tree/nvim-web-devicons", "famiu/bufdelete.nvim" },
 		keys = {
 			{ "<Tab>", "<cmd>BufferLineCycleNext<CR>", desc = "Next buffer" },
 			{ "<S-Tab>", "<cmd>BufferLineCyclePrev<CR>", desc = "Previous buffer" },
@@ -19,7 +15,6 @@ local M = {
 		config = function()
 			require("bufferline").setup({
 				options = {
-					-- TODO if the last buffer is closed, go back to dashboard
 					close_command = require("bufdelete").bufdelete,
 					mode = "buffers",
 					themeable = true,
@@ -32,27 +27,16 @@ local M = {
 					offsets = {
 						{
 							filetype = "NvimTree",
-							-- highlight = "Directory",
 							text_align = "left",
 							separator = true,
 						},
 					},
 					custom_filter = function(buff_number)
-						local name = vim.fn.bufname(buff_number)
-						print(name)
-						if name:match("NvimTree") then
-							return false
-						end
-
-						return true
+						return vim.bo[buff_number].filetype ~= "NvimTree"
 					end,
 				},
-				highlights = {
-					fill = {
-						bg = helpers.lighten(bg, 0.09),
-					},
-				},
 			})
+			require("custom.theme").highlights()
 		end,
 	},
 }
