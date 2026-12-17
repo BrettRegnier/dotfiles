@@ -53,7 +53,9 @@ local M = {
 				"<cmd>lua require('telescope').extensions.file_browser.file_browser({ cwd = vim.fn.expand('~') })<CR>"
 			),
 			action_button("c", "    Config", function()
-				vim.cmd.edit(vim.fn.stdpath("config") .. "/init.lua")
+				local directory = vim.fn.stdpath("config")
+				vim.api.nvim_set_current_dir(directory)
+				vim.cmd.edit(directory .. "/init.lua")
 			end),
 		}
 

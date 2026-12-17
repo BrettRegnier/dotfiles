@@ -1,6 +1,5 @@
 return {
 	"sphamba/smear-cursor.nvim",
-	event = "VeryLazy",
 	keys = {
 		{ "<leader>vs", "<cmd>SmearCursorToggle<CR>", desc = "Toggle cursor smear" },
 	},

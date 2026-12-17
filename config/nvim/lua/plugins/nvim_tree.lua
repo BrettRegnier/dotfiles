@@ -35,6 +35,8 @@ local M = {
 		require("nvim-tree").setup({
 			disable_netrw = true,
 			hijack_netrw = true,
+			-- Follow project changes made by the dashboard or folder picker.
+			sync_root_with_cwd = true,
 			on_attach = on_attach,
 			view = {
 				width = 30,
