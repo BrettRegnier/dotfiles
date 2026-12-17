@@ -1,9 +1,11 @@
 return {
 	"sphamba/smear-cursor.nvim",
+	lazy = false,
 	keys = {
 		{ "<leader>vs", "<cmd>SmearCursorToggle<CR>", desc = "Toggle cursor smear" },
 	},
 	opts = {
+		enabled = true,
 		-- Animate editing movement, not window changes, mouse events, or prompts.
 		smear_between_buffers = false,
 		smear_to_cmd = false,

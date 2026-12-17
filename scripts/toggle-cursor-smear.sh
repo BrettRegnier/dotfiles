@@ -21,4 +21,7 @@ else
 fi
 
 # Ghostty only recompiles custom shaders when the configured path changes.
-pkill -SIGUSR2 -x ghostty 2>/dev/null || true
+if ! pkill -SIGUSR2 -x ghostty; then
+    printf 'Cursor smear setting saved, but Ghostty could not be reloaded. Run this on the desktop hosting Ghostty.\n' >&2
+    exit 1
+fi

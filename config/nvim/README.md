@@ -156,6 +156,7 @@ Socket aliases live in `stdpath("cache") .. "/sockets/nvim_<pid>.pipe"` and are
 removed on exit, allowing the existing desktop scripts to find running instances.
 
 Neovim uses **smear-cursor.nvim**, configured in `lua/plugins/smear_cursor.lua`.
+It loads automatically at startup and is enabled by default.
 It animates normal-mode editing movement using buffer-aware scrolling, skips
 mouse-triggered movement and command-line transitions, and does not animate
 across buffers/windows. Toggle it with Space `vs` or `:SmearCursorToggle`.
